@@ -18,8 +18,8 @@ import sbt.*
 
 object AppDependencies {
 
-  private val hmrcScaWrapperVersion = "6.4.0"
-  private val hmrcMongoVersion      = "2.14.0"
+  private val hmrcScaWrapperVersion = "6.7.0"
+  private val hmrcMongoVersion      = "2.15.0"
   private val playVersion           = "play-30"
 
   val compile: Seq[ModuleID] = Seq(
