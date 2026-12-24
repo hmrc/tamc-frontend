@@ -35,7 +35,9 @@ class ApplicationConfig @Inject() (configuration: Configuration, servicesConfig:
   )
 
   def currentLocalDate(): LocalDate =
-    LocalDate.parse(configuration.getOptional[String]("tamc-effective-local-date").getOrElse(LocalDate.now.toString))
+    configuration
+      .getOptional[String]("tamc-effective-local-date")
+      .fold(LocalDate.now(TaxYear.ukTime))(LocalDate.parse(_))
 
   private def loadConfig(key: String) =
     configuration.getOptional[String](key).getOrElse(throw new Exception(s"Missing key: $key"))

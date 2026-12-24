@@ -38,7 +38,7 @@ import uk.gov.hmrc.time.TaxYear
 import utils.{BaseTest, EmailAddress, SystemLocalDate}
 
 import java.time.format.DateTimeFormatter
-import java.time.{Clock, Instant, LocalDate, ZoneOffset}
+import java.time.{Clock, Instant, LocalDate}
 import scala.concurrent.Future
 
 class UpdateRelationshipServiceTest extends BaseTest with BeforeAndAfterEach {
@@ -89,7 +89,7 @@ class UpdateRelationshipServiceTest extends BaseTest with BeforeAndAfterEach {
     reset(mockClock)
 
     when(mockClock.instant()).thenReturn(Instant.now())
-    when(mockClock.getZone).thenReturn(ZoneOffset.UTC)
+    when(mockClock.getZone).thenReturn(TaxYear.ukTime)
   }
 
   "retrieveRelationshipRecords" should {
@@ -674,6 +674,20 @@ class UpdateRelationshipServiceTest extends BaseTest with BeforeAndAfterEach {
         val result = await(service.getMAEndingDatesForCancellation)
 
         result shouldBe MarriageAllowanceEndingDates(TaxYear.current.finishes, TaxYear.current.next.starts)
+      }
+
+      "return dates for the old tax year just before midnight UK time on 5 April" in {
+        when(mockClock.instant()).thenReturn(Instant.parse("2024-04-05T22:59:59.999Z"))
+
+        service.getMAEndingDatesForCancellation shouldBe
+          MarriageAllowanceEndingDates(LocalDate.of(2024, 4, 5), LocalDate.of(2024, 4, 6))
+      }
+
+      "return dates for the new tax year from midnight UK time on 6 April" in {
+        when(mockClock.instant()).thenReturn(Instant.parse("2024-04-05T23:00:00.000Z"))
+
+        service.getMAEndingDatesForCancellation shouldBe
+          MarriageAllowanceEndingDates(LocalDate.of(2025, 4, 5), LocalDate.of(2025, 4, 6))
       }
     }
 

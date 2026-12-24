@@ -20,19 +20,19 @@ import config.ApplicationConfig
 import uk.gov.hmrc.time.TaxYear
 import utils.SystemTaxYear
 
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.{Clock, LocalDate}
 import javax.inject.Inject
 
 //TODO[DDCNL-3479] look into making this a util or deleting. It Is Not a Service!
 
-class TimeService @Inject() (applicationConfig: ApplicationConfig, taxYear: SystemTaxYear) {
+class TimeService @Inject() (applicationConfig: ApplicationConfig, taxYear: SystemTaxYear, clock: Clock) {
 
   def isFutureDate(date: LocalDate): Boolean =
     date.isAfter(getCurrentDate)
 
   def getCurrentDate: LocalDate =
-    LocalDate.now()
+    LocalDate.now(clock)
 
   def getCurrentTaxYear: Int =
     taxYear.current().startYear
@@ -44,7 +44,7 @@ class TimeService @Inject() (applicationConfig: ApplicationConfig, taxYear: Syst
     TaxYear.firstDayOfTaxYear(year)
 
   def getPreviousYearDate: LocalDate =
-    LocalDate.now().minusYears(1)
+    getCurrentDate.minusYears(1)
 
   def parseDateWithFormat(date: String, format: String = "yyyyMMdd"): LocalDate =
     LocalDate.parse(date, DateTimeFormatter.ofPattern(format))

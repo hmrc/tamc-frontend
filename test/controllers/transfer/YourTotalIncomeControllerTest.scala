@@ -35,7 +35,6 @@ import services.{CachingService, TransferService}
 import test_utils.data.RecipientRecordData
 import utils.{ControllerBaseTest, MockAuthenticatedAction, TransferErrorHandler}
 
-import java.time.{Clock, Instant, ZoneOffset}
 import scala.concurrent.Future
 
 class YourTotalIncomeControllerTest extends ControllerBaseTest with ControllerViewTestHelper with Injecting {
@@ -43,7 +42,6 @@ class YourTotalIncomeControllerTest extends ControllerBaseTest with ControllerVi
   val mockTransferService: TransferService   = mock[TransferService]
   val mockCachingService: CachingService     = mock[CachingService]
   val mockErrorHandler: TransferErrorHandler = mock[TransferErrorHandler]
-  val mockClock: Clock                       = mock[Clock]
 
   override def fakeApplication(): Application = GuiceApplicationBuilder()
     .overrides(
@@ -61,11 +59,8 @@ class YourTotalIncomeControllerTest extends ControllerBaseTest with ControllerVi
   override def beforeEach(): Unit = {
     super.beforeEach()
     reset(mockCachingService)
-    reset(mockClock)
     reset(mockTransferService)
 
-    when(mockClock.instant()).thenReturn(Instant.now())
-    when(mockClock.getZone).thenReturn(ZoneOffset.UTC)
     when(mockTransferService.getCurrentAndPreviousYearsEligibility(any(), any())).thenReturn(
       Future.successful(
         CurrentAndPreviousYearsEligibility(
