@@ -19,9 +19,10 @@ package services
 import config.ApplicationConfig
 import play.api.Application
 import play.api.inject.guice.GuiceApplicationBuilder
-import utils.BaseTest
+import uk.gov.hmrc.time.TaxYear
+import utils.{BaseTest, SystemTaxYear}
 
-import java.time.LocalDate
+import java.time.{Clock, Instant, LocalDate}
 import scala.collection.immutable
 
 class TimeServiceTest extends BaseTest {
@@ -33,6 +34,25 @@ class TimeServiceTest extends BaseTest {
 
   private val currentYear               = timeService.getCurrentDate.getYear
   private val years: immutable.Seq[Int] = (currentYear - 2 to currentYear + 3).toList
+
+  private def timeServiceAt(instant: String): TimeService =
+    new TimeService(config, instanceOf[SystemTaxYear], Clock.fixed(Instant.parse(instant), TaxYear.ukTime))
+
+  "getCurrentDate" should {
+    "return the UK date just before midnight during BST" in {
+      timeServiceAt("2024-04-05T22:59:59.999Z").getCurrentDate shouldBe LocalDate.of(2024, 4, 5)
+    }
+
+    "return the UK date from midnight during BST" in {
+      timeServiceAt("2024-04-05T23:00:00.000Z").getCurrentDate shouldBe LocalDate.of(2024, 4, 6)
+    }
+  }
+
+  "getPreviousYearDate" should {
+    "return the UK date one year ago" in {
+      timeServiceAt("2024-04-05T23:00:00.000Z").getPreviousYearDate shouldBe LocalDate.of(2023, 4, 6)
+    }
+  }
 
   "getTaxYearForDate" should {
     "return current year before 6th April" in {

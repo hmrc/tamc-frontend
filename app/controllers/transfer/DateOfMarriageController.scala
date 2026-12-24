@@ -27,7 +27,7 @@ import services.{CachingService, TimeService}
 import uk.gov.hmrc.time.CurrentTaxYear
 import utils.{LoggerHelper, TransferErrorHandler}
 
-import java.time.LocalDate
+import java.time.{Clock, LocalDate}
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -38,13 +38,14 @@ class DateOfMarriageController @Inject() (
   timeService: TimeService,
   cc: MessagesControllerComponents,
   dateOfMarriageV: views.html.date_of_marriage,
-  dateOfMarriageForm: DateOfMarriageForm
+  dateOfMarriageForm: DateOfMarriageForm,
+  clock: Clock
 )(implicit ec: ExecutionContext)
     extends BaseController(cc)
     with LoggerHelper
     with CurrentTaxYear {
 
-  override def now: () => LocalDate = () => LocalDate.now()
+  override def now: () => LocalDate = () => LocalDate.now(clock)
 
   def dateOfMarriage: Action[AnyContent] = authenticate.pertaxAuthActionWithUserDetails.async { implicit request =>
     val form: Form[DateOfMarriageFormInput] = dateOfMarriageForm.dateOfMarriageForm(today = timeService.getCurrentDate)

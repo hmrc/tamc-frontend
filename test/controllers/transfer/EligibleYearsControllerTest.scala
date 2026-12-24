@@ -38,7 +38,7 @@ import test_utils.data.RecipientRecordData
 import utils.{ControllerBaseTest, EmailAddress, MockAuthenticatedAction}
 import views.html.errors.no_eligible_years
 
-import java.time.{Clock, Instant, ZoneOffset}
+import java.time.{Clock, Instant, ZoneId}
 import scala.concurrent.Future
 
 class EligibleYearsControllerTest extends ControllerBaseTest with ControllerViewTestHelper with Injecting {
@@ -66,7 +66,7 @@ class EligibleYearsControllerTest extends ControllerBaseTest with ControllerView
     reset(mockClock)
 
     when(mockClock.instant()).thenReturn(Instant.parse("2016-04-05T00:00:00.000Z"))
-    when(mockClock.getZone).thenReturn(ZoneOffset.UTC)
+    when(mockClock.getZone).thenReturn(ZoneId.of("Europe/London"))
   }
 
   def noTaxYearAvailableView: no_eligible_years = inject[views.html.errors.no_eligible_years]
@@ -94,7 +94,7 @@ class EligibleYearsControllerTest extends ControllerBaseTest with ControllerView
       }
 
       "there are available tax years including current year for TY 23/24" in {
-        when(mockClock.instant()).thenReturn(Instant.parse("2024-04-05T23:59:59.999Z"))
+        when(mockClock.instant()).thenReturn(Instant.parse("2024-04-05T22:59:59.999Z"))
         when(mockTransferService.deleteSelectionAndGetCurrentAndPreviousYearsEligibility(any(), any()))
           .thenReturn(
             Future.successful(
@@ -113,7 +113,7 @@ class EligibleYearsControllerTest extends ControllerBaseTest with ControllerView
       }
 
       "there are available tax years including current year for TY 24/25" in {
-        when(mockClock.instant()).thenReturn(Instant.parse("2024-04-06T00:00:00.000Z"))
+        when(mockClock.instant()).thenReturn(Instant.parse("2024-04-05T23:00:00.000Z"))
         when(mockTransferService.deleteSelectionAndGetCurrentAndPreviousYearsEligibility(any(), any()))
           .thenReturn(
             Future.successful(
@@ -193,6 +193,27 @@ class EligibleYearsControllerTest extends ControllerBaseTest with ControllerView
           controllers.transfer.routes.ConfirmEmailController.confirmYourEmail().url
         )
         verify(mockTransferService, times(1)).saveSelectedYears(ArgumentMatchers.eq(List(2015)))(any())
+      }
+
+      "it is just after midnight UK time on 6 April, saving the new tax year" in {
+        when(mockClock.instant()).thenReturn(Instant.parse("2024-04-05T23:00:00.000Z"))
+        when(mockTransferService.getCurrentAndPreviousYearsEligibility(any(), any()))
+          .thenReturn(
+            Future.successful(
+              CurrentAndPreviousYearsEligibility(
+                currentYearAvailable = true,
+                List(TaxYear(2023)),
+                RecipientRecordData.recipientRecord.data,
+                RecipientRecordData.recipientRecord.availableTaxYears
+              )
+            )
+          )
+        when(mockTransferService.saveSelectedYears(ArgumentMatchers.eq(List(2024)))(any()))
+          .thenReturn(Future.successful(List(2024)))
+
+        val result = controller.eligibleYearsAction()(request)
+        status(result) shouldBe SEE_OTHER
+        verify(mockTransferService, times(1)).saveSelectedYears(ArgumentMatchers.eq(List(2024)))(any())
       }
 
       "extra years is not empty and current year is unavailable" in {

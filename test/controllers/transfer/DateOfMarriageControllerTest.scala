@@ -35,7 +35,7 @@ import services.{CachingService, TimeService, TransferService}
 import uk.gov.hmrc.time
 import utils.{ControllerBaseTest, EmailAddress, MockAuthenticatedAction}
 
-import java.time.LocalDate
+import java.time.{Clock, Instant, LocalDate}
 import scala.concurrent.Future
 import scala.reflect.ClassTag
 
@@ -45,6 +45,7 @@ class DateOfMarriageControllerTest extends ControllerBaseTest {
   val mockTransferService: TransferService   = mock[TransferService]
   val mockCachingService: CachingService     = mock[CachingService]
   val mockTimeService: TimeService           = mock[TimeService]
+  val mockClock: Clock                       = mock[Clock]
   val notificationRecord: NotificationRecord = NotificationRecord(EmailAddress("test@test.com"))
   val applicationConfig: ApplicationConfig   = instanceOf[ApplicationConfig]
 
@@ -53,6 +54,7 @@ class DateOfMarriageControllerTest extends ControllerBaseTest {
       bind[TransferService].toInstance(mockTransferService),
       bind[CachingService].toInstance(mockCachingService),
       bind[TimeService].toInstance(mockTimeService),
+      bind[Clock].toInstance(mockClock),
       bind[AuthRetrievals].to[MockAuthenticatedAction],
       bind[MessagesApi].toInstance(stubMessagesApi()),
       bind[PertaxAuthAction].to[FakePertaxAuthAction]
@@ -61,6 +63,13 @@ class DateOfMarriageControllerTest extends ControllerBaseTest {
 
   def controller: DateOfMarriageController =
     app.injector.instanceOf[DateOfMarriageController]
+
+  override def beforeEach(): Unit = {
+    super.beforeEach()
+    reset(mockClock)
+    when(mockClock.instant()).thenReturn(Instant.now())
+    when(mockClock.getZone).thenReturn(time.TaxYear.ukTime)
+  }
 
   when(mockTimeService.getCurrentDate) `thenReturn` LocalDate.now()
   when(mockTimeService.getCurrentTaxYear) `thenReturn` currentTaxYear
@@ -114,6 +123,30 @@ class DateOfMarriageControllerTest extends ControllerBaseTest {
         val result = controller.dateOfMarriageAction()(request)
         status(result)           shouldBe SEE_OTHER
         redirectLocation(result) shouldBe Some(controllers.transfer.routes.ChooseYearsController.chooseYears().url)
+      }
+
+      "the dateOfMarriage is 6 April and it is just after midnight UK time that day" in {
+        when(mockClock.instant()).thenReturn(Instant.parse("2024-04-05T23:00:00.000Z"))
+        val dateOfMarriageInput = DateOfMarriageFormInput(LocalDate.of(2024, 4, 6))
+        val request             = FakeRequest()
+          .withMethod("POST")
+          .withFormUrlEncodedBody(
+            "dateOfMarriage.year"  -> "2024",
+            "dateOfMarriage.month" -> "4",
+            "dateOfMarriage.day"   -> "6"
+          )
+
+        when(
+          mockCachingService.put[DateOfMarriageFormInput](
+            ArgumentMatchers.eq(CACHE_MARRIAGE_DATE),
+            ArgumentMatchers.eq(dateOfMarriageInput)
+          )(any(), any())
+        )
+          .thenReturn(Future.successful(dateOfMarriageInput))
+
+        val result = controller.dateOfMarriageAction()(request)
+        status(result)           shouldBe SEE_OTHER
+        redirectLocation(result) shouldBe Some(controllers.transfer.routes.PartnersDetailsController.transfer().url)
       }
 
       "the dateOfMarriage is within the current tax year" in {

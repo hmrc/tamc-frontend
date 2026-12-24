@@ -23,10 +23,8 @@ import play.api.data.Form
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import services.CacheService.*
 import services.CachingService
-import uk.gov.hmrc.time.CurrentTaxYear
 import utils.{LoggerHelper, TransferErrorHandler}
 
-import java.time.LocalDate
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -40,10 +38,7 @@ class LowerEarnerController @Inject() (
   lowerEarnerForm: LowerEarnerForm
 )(implicit ec: ExecutionContext)
     extends BaseController(cc)
-    with LoggerHelper
-    with CurrentTaxYear {
-
-  override def now: () => LocalDate = () => LocalDate.now()
+    with LoggerHelper {
 
   def isLowerEarner: Action[AnyContent] = authenticate.pertaxAuthActionWithUserDetails.async { implicit request =>
     val form: Form[Boolean] = lowerEarnerForm.apply()

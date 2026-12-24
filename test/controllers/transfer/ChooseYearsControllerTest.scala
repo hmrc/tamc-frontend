@@ -37,7 +37,7 @@ import services.{CachingService, TransferService}
 import test_utils.data.RecipientRecordData
 import utils.{ControllerBaseTest, MockAuthenticatedAction, TransferErrorHandler}
 
-import java.time.{Clock, Instant, ZoneOffset}
+import java.time.{Clock, Instant, ZoneId}
 import scala.concurrent.Future
 
 class ChooseYearsControllerTest extends ControllerBaseTest with ControllerViewTestHelper with Injecting {
@@ -68,7 +68,7 @@ class ChooseYearsControllerTest extends ControllerBaseTest with ControllerViewTe
     reset(mockTransferService)
 
     when(mockClock.instant()).thenReturn(Instant.now())
-    when(mockClock.getZone).thenReturn(ZoneOffset.UTC)
+    when(mockClock.getZone).thenReturn(ZoneId.of("Europe/London"))
     when(mockTransferService.getCurrentAndPreviousYearsEligibility(any(), any())).thenReturn(
       Future.successful(
         CurrentAndPreviousYearsEligibility(
@@ -105,7 +105,7 @@ class ChooseYearsControllerTest extends ControllerBaseTest with ControllerViewTe
         when(mockCachingService.get[String](any())(any()))
           .thenReturn(Future.successful(None))
         when(mockClock.instant())
-          .thenReturn(Instant.parse("2024-04-06T00:00:00.000Z"))
+          .thenReturn(Instant.parse("2024-04-05T23:00:00.000Z"))
 
         val result           = controller.chooseYears()(FakeRequest())
         val labels: Elements =
@@ -120,7 +120,7 @@ class ChooseYearsControllerTest extends ControllerBaseTest with ControllerViewTe
         when(mockCachingService.get[String](any())(any()))
           .thenReturn(Future.successful(None))
         when(mockClock.instant())
-          .thenReturn(Instant.parse("2024-04-05T23:59:59.999Z"))
+          .thenReturn(Instant.parse("2024-04-05T22:59:59.999Z"))
 
         val result           = controller.chooseYears()(FakeRequest())
         val labels: Elements =

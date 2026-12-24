@@ -32,6 +32,6 @@ class TamcModule extends Module {
       bind[AuthConnector].to[TamcAuthConnector],
       bind[CurrentTaxYear].toInstance(TaxYear),
       bind[TaxBandReader].to[TaxBandReaderImpl],
-      bind[Clock].toInstance(Clock.systemUTC())
+      bind[Clock].toInstance(Clock.system(TaxYear.ukTime))
     )
 }
